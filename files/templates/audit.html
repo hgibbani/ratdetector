@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Log - DroidShield</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-title h1 {
+            color: #667eea;
+            font-size: 32px;
+        }
+
+        .shield-icon {
+            font-size: 40px;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8e8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card.critical .stat-value {
+            color: #ff4444;
+        }
+
+        .stat-card.high .stat-value {
+            color: #ff8800;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .logs-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .log-entry {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .log-entry:hover {
+            background: #f9f9f9;
+            transform: translateX(5px);
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .log-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .type-apk {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .type-phishing {
+            background: #fce4ec;
+            color: #c2185b;
+        }
+
+        .type-virustotal {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .risk-badge {
+            padding: 4px 12px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .risk-critical {
+            background: #ff4444;
+            color: white;
+        }
+
+        .risk-high {
+            background: #ff8800;
+            color: white;
+        }
+
+        .risk-medium {
+            background: #ffaa00;
+            color: white;
+        }
+
+        .risk-low {
+            background: #ffdd00;
+            color: #333;
+        }
+
+        .risk-safe {
+            background: #44aa44;
+            color: white;
+        }
+
+        .log-time {
+            color: #999;
+            font-size: 13px;
+        }
+
+        .log-details {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .log-details strong {
+            color: #333;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .detail-row {
+            margin-bottom: 15px;
+        }
+
+        .detail-label {
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            color: #333;
+            padding: 8px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            word-break: break-all;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f0f0f0;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .log-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                flex-direction: column;
+            }
+
+            select, input[type="text"] {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="header-content">
+                <div class="header-title">
+                    <span class="shield-icon">🛡️</span>
+                    <h1>Audit Log Dashboard</h1>
+                </div>
+                <div class="header-buttons">
+                    <button class="btn-primary" onclick="exportLogs()">📥 Export Logs</button>
+                    <button class="btn-secondary" onclick="clearLogs()">🗑️ Clear All</button>
+                    <button class="btn-secondary" onclick="location.href='/'">← Back to Scanner</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Statistics -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-label">Total Scans</div>
+                <div class="stat-value" id="totalScans">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">APK Scans</div>
+                <div class="stat-value" id="apkScans">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Phishing Scans</div>
+                <div class="stat-value" id="phishingScans">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">VirusTotal Scans</div>
+                <div class="stat-value" id="virustotalScans">-</div>
+            </div>
+            <div class="stat-card critical">
+                <div class="stat-label">Critical Threats</div>
+                <div class="stat-value" id="criticalThreats">-</div>
+            </div>
+            <div class="stat-card high">
+                <div class="stat-label">High Threats</div>
+                <div class="stat-value" id="highThreats">-</div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="filter-group">
+                <label for="typeFilter">Filter by Type:</label>
+                <select id="typeFilter" onchange="filterLogs()">
+                    <option value="">All Types</option>
+                    <option value="APK_SCAN">APK Scans</option>
+                    <option value="PHISHING_SCAN">Phishing Scans</option>
+                    <option value="VIRUSTOTAL_SCAN">VirusTotal Scans</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <input type="text" id="searchInput" placeholder="Search logs..." onkeyup="searchLogs()">
+            </div>
+        </div>
+
+        <!-- Logs Container -->
+        <div class="logs-container">
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p>Loading audit logs...</p>
+            </div>
+            <div id="logsContainer">
+                <!-- Logs will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Scan Details</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        let allLogs = [];
+        let filteredLogs = [];
+
+        // Load logs on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLogs();
+            setInterval(loadLogs, 5000); // Refresh every 5 seconds
+        });
+
+        async function loadLogs() {
+            showLoader(true);
+            try {
+                const response = await fetch('/api/audit/logs');
+                const data = await response.json();
+                
+                if (data.success) {
+                    allLogs = data.logs;
+                    filteredLogs = allLogs;
+                    displayLogs();
+                    updateStats(data.stats);
+                }
+            } catch (error) {
+                console.error('Error loading logs:', error);
+            }
+            showLoader(false);
+        }
+
+        function displayLogs() {
+            const container = document.getElementById('logsContainer');
+            
+            if (filteredLogs.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3>No scans yet</h3>
+                        <p>Start scanning files and links to see audit logs here.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredLogs.map((log, idx) => `
+                <div class="log-entry" onclick="showDetails(${allLogs.indexOf(log)})">
+                    <div class="log-header">
+                        <div>
+                            <span class="log-type type-${log.type.toLowerCase().split('_')[0]}">${formatType(log.type)}</span>
+                            <span class="risk-badge risk-${(log.risk_level || log.detections || 0) ? (log.risk_level || 'high').toLowerCase() : 'safe'}">
+                                ${log.risk_level || (log.detections > 0 ? 'DETECTED' : 'CLEAN')}
+                            </span>
+                        </div>
+                        <span class="log-time">${formatTime(log.timestamp)}</span>
+                    </div>
+                    <div class="log-details">
+                        <strong>${getLogTitle(log)}</strong>
+                        <br>
+                        ${getLogPreview(log)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats(stats) {
+            document.getElementById('totalScans').textContent = stats.total_scans;
+            document.getElementById('apkScans').textContent = stats.apk_scans;
+            document.getElementById('phishingScans').textContent = stats.phishing_scans;
+            document.getElementById('virustotalScans').textContent = stats.virustotal_scans;
+            document.getElementById('criticalThreats').textContent = stats.critical_threats;
+            document.getElementById('highThreats').textContent = stats.high_threats;
+        }
+
+        function filterLogs() {
+            const type = document.getElementById('typeFilter').value;
+            filteredLogs = type ? allLogs.filter(log => log.type === type) : allLogs;
+            filteredLogs = filteredLogs.filter(log => {
+                const search = document.getElementById('searchInput').value.toLowerCase();
+                return JSON.stringify(log).toLowerCase().includes(search);
+            });
+            displayLogs();
+        }
+
+        function searchLogs() {
+            filterLogs();
+        }
+
+        function formatType(type) {
+            return type.replace(/_/g, ' ');
+        }
+
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+
+            if (minutes < 1) return 'Just now';
+            if (minutes < 60) return `${minutes}m ago`;
+            if (hours < 24) return `${hours}h ago`;
+            if (days < 7) return `${days}d ago`;
+            
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        }
+
+        function getLogTitle(log) {
+            if (log.type === 'APK_SCAN') return `APK: ${log.filename}`;
+            if (log.type === 'PHISHING_SCAN') return `Phishing Check: ${log.message}`;
+            if (log.type === 'VIRUSTOTAL_SCAN') return `VirusTotal: ${log.filename}`;
+            return log.type;
+        }
+
+        function getLogPreview(log) {
+            if (log.type === 'APK_SCAN') {
+                const results = log.results || {};
+                const perms = (results.dangerous_permissions || []).length;
+                return `Dangerous permissions: ${perms} | Suspicious patterns: ${(results.suspicious_patterns || []).length}`;
+            }
+            if (log.type === 'PHISHING_SCAN') {
+                return `URLs found: ${(log.results.results || []).length} | Risk: ${log.results.overall_risk}`;
+            }
+            if (log.type === 'VIRUSTOTAL_SCAN') {
+                return `Detections: ${log.detections || 0}`;
+            }
+            return '';
+        }
+
+        function showDetails(idx) {
+            const log = allLogs[idx];
+            const modal = document.getElementById('detailModal');
+            const body = document.getElementById('modalBody');
+
+            let html = `
+                <div class="detail-row">
+                    <div class="detail-label">Type</div>
+                    <div class="detail-value">${formatType(log.type)}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Timestamp</div>
+                    <div class="detail-value">${new Date(log.timestamp).toLocaleString()}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Risk Level</div>
+                    <div class="detail-value" style="display: inline-block;">
+                        <span class="risk-badge risk-${(log.risk_level || 'safe').toLowerCase()}">
+                            ${log.risk_level || 'CLEAN'}
+                        </span>
+                    </div>
+                </div>
+            `;
+
+            if (log.filename) {
+                html += `
+                    <div class="detail-row">
+                        <div class="detail-label">File</div>
+                        <div class="detail-value">${log.filename}</div>
+                    </div>
+                `;
+            }
+
+            if (log.hash) {
+                html += `
+                    <div class="detail-row">
+                        <div class="detail-label">Hash</div>
+                        <div class="detail-value">${log.hash}</div>
+                    </div>
+                `;
+            }
+
+            if (log.message) {
+                html += `
+                    <div class="detail-row">
+                        <div class="detail-label">Message</div>
+                        <div class="detail-value">${escapeHtml(log.message)}</div>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="detail-row">
+                    <div class="detail-label">Full Results</div>
+                    <div class="detail-value"><pre>${JSON.stringify(log.results || log, null, 2)}</pre></div>
+                </div>
+            `;
+
+            body.innerHTML = html;
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').style.display = 'none';
+        }
+
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'block' : 'none';
+        }
+
+        function exportLogs() {
+            if (allLogs.length === 0) {
+                alert('No logs to export');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(allLogs, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `audit_logs_${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        function clearLogs() {
+            if (confirm('Are you sure you want to clear all audit logs? This action cannot be undone.')) {
+                fetch('/api/audit/clear', { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('Audit logs cleared');
+                            loadLogs();
+                        }
+                    })
+                    .catch(err => console.error('Error:', err));
+            }
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('detailModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

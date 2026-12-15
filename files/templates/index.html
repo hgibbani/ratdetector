@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DroidShield 🛡️ - Android Security Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0a0e1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(135deg, #1a237e, #0d47a1);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 3px solid #2196F3;
+            box-shadow: 0 4px 20px rgba(33,150,243,0.3);
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            color: white;
+            letter-spacing: 2px;
+        }
+
+        header p {
+            color: #90CAF9;
+            margin-top: 5px;
+            font-size: 1em;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #1565C0;
+            color: #90CAF9;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            margin-top: 8px;
+        }
+
+        /* MAIN */
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        /* TABS */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid #1565C0;
+            background: transparent;
+            color: #90CAF9;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover, .tab-btn.active {
+            background: #1565C0;
+            color: white;
+            box-shadow: 0 4px 15px rgba(21,101,192,0.4);
+        }
+
+        /* PANELS */
+        .panel {
+            display: none;
+            background: #0d1b2a;
+            border: 1px solid #1565C0;
+            border-radius: 15px;
+            padding: 30px;
+        }
+
+        .panel.active { display: block; }
+
+        .panel h2 {
+            color: #2196F3;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        /* UPLOAD AREA */
+        .upload-area {
+            border: 2px dashed #1565C0;
+            border-radius: 12px;
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #0a1628;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #2196F3;
+            background: #0d1f3c;
+            box-shadow: 0 0 20px rgba(33,150,243,0.2);
+        }
+
+        .upload-area .icon { font-size: 3em; margin-bottom: 10px; }
+        .upload-area p { color: #90CAF9; margin-top: 8px; }
+        .upload-area .hint { font-size: 0.85em; color: #546E7A; margin-top: 5px; }
+
+        #apk-input { display: none; }
+
+        /* TEXT INPUT */
+        textarea {
+            width: 100%;
+            background: #0a1628;
+            border: 1px solid #1565C0;
+            border-radius: 10px;
+            padding: 15px;
+            color: #e0e0e0;
+            font-size: 0.95em;
+            resize: vertical;
+            min-height: 120px;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        textarea:focus { border-color: #2196F3; }
+
+        /* BUTTONS */
+        .scan-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #1565C0, #0d47a1);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+
+        .scan-btn:hover {
+            background: linear-gradient(135deg, #1976D2, #1565C0);
+            box-shadow: 0 5px 20px rgba(21,101,192,0.5);
+            transform: translateY(-2px);
+        }
+
+        .scan-btn:disabled {
+            background: #263238;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* LOADING */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #1565C0;
+            border-top: 4px solid #2196F3;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* RESULTS */
+        .results { display: none; margin-top: 25px; }
+
+        .result-card {
+            background: #0a1628;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #1565C0;
+        }
+
+        .result-card h3 {
+            color: #2196F3;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .verdict {
+            text-align: center;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .verdict.critical, .verdict.high {
+            background: rgba(211,47,47,0.2);
+            border: 2px solid #D32F2F;
+            color: #EF5350;
+        }
+
+        .verdict.medium {
+            background: rgba(245,124,0,0.2);
+            border: 2px solid #F57C00;
+            color: #FFA726;
+        }
+
+        .verdict.low {
+            background: rgba(245,124,0,0.1);
+            border: 2px solid #F57C00;
+            color: #FFA726;
+        }
+
+        .verdict.safe, .verdict.clean {
+            background: rgba(46,125,50,0.2);
+            border: 2px solid #2E7D32;
+            color: #66BB6A;
+        }
+
+        .perm-item {
+            padding: 10px 15px;
+            margin: 6px 0;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .perm-item.critical { background: rgba(211,47,47,0.15); border-left: 3px solid #D32F2F; }
+        .perm-item.high { background: rgba(230,81,0,0.15); border-left: 3px solid #E65100; }
+        .perm-item.medium { background: rgba(245,124,0,0.15); border-left: 3px solid #F57C00; }
+
+        .perm-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .badge-critical { background: #D32F2F; color: white; }
+        .badge-high { background: #E65100; color: white; }
+        .badge-medium { background: #F57C00; color: white; }
+
+        .perm-reason { color: #90CAF9; font-size: 0.85em; margin-top: 3px; }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 15px 0;
+        }
+
+        .stat-box {
+            background: #0d1f3c;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-box .num {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2196F3;
+        }
+
+        .stat-box .num.red { color: #EF5350; }
+        .stat-box .num.green { color: #66BB6A; }
+        .stat-box .label { font-size: 0.8em; color: #546E7A; margin-top: 5px; }
+
+        .combo-item {
+            background: rgba(211,47,47,0.1);
+            border: 1px solid #D32F2F;
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin: 6px 0;
+            font-size: 0.85em;
+            color: #EF5350;
+        }
+
+        .safe-msg {
+            text-align: center;
+            color: #66BB6A;
+            padding: 15px;
+            font-size: 1em;
+        }
+
+        /* SCORE BAR */
+        .score-bar-container { margin: 15px 0; }
+        .score-bar-bg {
+            background: #0d1f3c;
+            border-radius: 10px;
+            height: 12px;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .score-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85em;
+            color: #546E7A;
+            margin-bottom: 5px;
+        }
+
+        /* FOOTER */
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #37474F;
+            font-size: 0.85em;
+            margin-top: 30px;
+            border-top: 1px solid #1565C0;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🛡️ DroidShield</h1>
+    <p>Android Malware & Phishing Detection Tool</p>
+    <span class="badge">Defensive Cybersecurity | Made in India 🇮🇳</span>
+</header>
+
+<div class="container">
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('apk')">
+            📦 APK Scanner
+        </button>
+        <button class="tab-btn" onclick="switchTab('link')">
+            🔗 Phishing Link Scanner
+        </button>
+    </div>
+
+    <!-- APK SCANNER PANEL -->
+    <div class="panel active" id="apk-panel">
+        <h2>📦 Upload APK File to Scan</h2>
+
+        <div class="upload-area" id="upload-area" onclick="document.getElementById('apk-input').click()">
+            <div class="icon">📱</div>
+            <p><strong>Click to upload or drag & drop APK file</strong></p>
+            <p class="hint">Supports .apk files up to 50MB</p>
+            <p class="hint" id="file-name">No file selected</p>
+        </div>
+        <input type="file" id="apk-input" accept=".apk" onchange="fileSelected(this)">
+
+        <button class="scan-btn" id="apk-scan-btn" onclick="scanAPK()" disabled>
+            🔍 SCAN APK
+        </button>
+
+        <div class="loading" id="apk-loading">
+            <div class="spinner"></div>
+            <p style="color:#90CAF9">Scanning APK against 70+ antivirus engines...</p>
+            <p style="color:#546E7A;font-size:0.85em;margin-top:5px">This may take 30-60 seconds</p>
+        </div>
+
+        <div class="results" id="apk-results"></div>
+    </div>
+
+    <!-- PHISHING SCANNER PANEL -->
+    <div class="panel" id="link-panel">
+        <h2>🔗 Paste Suspicious SMS / WhatsApp Message or URL</h2>
+
+        <textarea id="link-input"
+            placeholder="Paste any suspicious message here...
+Example:
+'Congratulations! You won Rs.50,000! Click: http://free-prize.in/claim'
+'Your SBI account is suspended. Update KYC: http://sbi-kyc-update.com'"></textarea>
+
+        <button class="scan-btn" onclick="scanLink()">
+            🔍 SCAN FOR PHISHING
+        </button>
+
+        <div class="loading" id="link-loading">
+            <div class="spinner"></div>
+            <p style="color:#90CAF9">Scanning links for phishing activity...</p>
+        </div>
+
+        <div class="results" id="link-results"></div>
+    </div>
+
+</div>
+
+<footer>
+    🛡️ DroidShield v2.0 | Built for the safety of every Android user in India 🇮🇳
+</footer>
+
+<script>
+    // TAB SWITCHING
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+
+        if (tab === 'apk') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('apk-panel').classList.add('active');
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('link-panel').classList.add('active');
+        }
+    }
+
+    // FILE SELECTION
+    function fileSelected(input) {
+        const file = input.files[0];
+        if (file) {
+            document.getElementById('file-name').textContent = '✅ Selected: ' + file.name;
+            document.getElementById('apk-scan-btn').disabled = false;
+        }
+    }
+
+    // DRAG AND DROP
+    const uploadArea = document.getElementById('upload-area');
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file && file.name.endsWith('.apk')) {
+            document.getElementById('apk-input').files = e.dataTransfer.files;
+            document.getElementById('file-name').textContent = '✅ Selected: ' + file.name;
+            document.getElementById('apk-scan-btn').disabled = false;
+        }
+    });
+
+    // SCORE BAR COLOR
+    function scoreColor(score) {
+        if (score >= 70) return '#EF5350';
+        if (score >= 40) return '#FFA726';
+        if (score > 0) return '#FFA726';
+        return '#66BB6A';
+    }
+
+    // RISK CLASS
+    function riskClass(level) {
+        return (level || '').toLowerCase();
+    }
+
+    // RISK EMOJI
+    function riskEmoji(level) {
+        const map = {
+            'CRITICAL': '🔴', 'HIGH': '🔴',
+            'MEDIUM': '🟡', 'LOW': '🟡',
+            'SAFE': '🟢', 'CLEAN': '🟢'
+        };
+        return map[level] || '⚪';
+    }
+
+    // SCAN APK
+    async function scanAPK() {
+        const input = document.getElementById('apk-input');
+        if (!input.files[0]) return;
+
+        document.getElementById('apk-loading').style.display = 'block';
+        document.getElementById('apk-results').style.display = 'none';
+        document.getElementById('apk-scan-btn').disabled = true;
+
+        const formData = new FormData();
+        formData.append('apk_file', input.files[0]);
+
+        try {
+            const response = await fetch('/scan-apk', { method: 'POST', body: formData });
+            const data = await response.json();
+
+            document.getElementById('apk-loading').style.display = 'none';
+            document.getElementById('apk-scan-btn').disabled = false;
+
+            if (data.error) {
+                showError('apk-results', data.error);
+                return;
+            }
+
+            renderAPKResults(data);
+        } catch (err) {
+            document.getElementById('apk-loading').style.display = 'none';
+            document.getElementById('apk-scan-btn').disabled = false;
+            showError('apk-results', 'Scan failed: ' + err.message);
+        }
+    }
+
+    // RENDER APK RESULTS
+    function renderAPKResults(data) {
+        const apk = data.apk_results;
+        const vt = data.vt_results;
+        const level = apk.risk_level;
+        const score = apk.risk_score;
+
+        let html = `
+        <div class="verdict ${riskClass(level)}">
+            ${riskEmoji(level)} VERDICT: ${level} RISK — Score: ${score}/100
+        </div>
+
+        <!-- APK SCAN CARD -->
+        <div class="result-card">
+            <h3>📦 APK Permission Analysis</h3>
+            <p style="color:#546E7A;font-size:0.85em;margin-bottom:15px">
+                File: ${apk.file} | Permissions found: ${apk.all_permissions.length}
+            </p>
+
+            <div class="score-bar-container">
+                <div class="score-label"><span>Risk Score</span><span>${score}/100</span></div>
+                <div class="score-bar-bg">
+                    <div class="score-bar-fill"
+                        style="width:${score}%;background:${scoreColor(score)}"></div>
+                </div>
+            </div>`;
+
+        // Dangerous permissions
+        if (apk.dangerous_permissions && apk.dangerous_permissions.length > 0) {
+            html += `<p style="color:#EF5350;font-weight:bold;margin:15px 0 8px">
+                ⚠️ Dangerous Permissions (${apk.dangerous_permissions.length}):
+            </p>`;
+            apk.dangerous_permissions.forEach(p => {
+                html += `
+                <div class="perm-item ${p.risk.toLowerCase()}">
+                    <span class="perm-badge badge-${p.risk.toLowerCase()}">${p.risk}</span>
+                    ${p.permission.replace('android.permission.', '')}
+                    <div class="perm-reason">→ ${p.reason}</div>
+                </div>`;
+            });
+        } else {
+            html += `<div class="safe-msg">✅ No dangerous permissions found!</div>`;
+        }
+
+        // Suspicious combos
+        if (apk.suspicious_combos && apk.suspicious_combos.length > 0) {
+            html += `<p style="color:#EF5350;font-weight:bold;margin:15px 0 8px">
+                🚨 Suspicious Combinations (${apk.suspicious_combos.length}):
+            </p>`;
+            apk.suspicious_combos.forEach(c => {
+                html += `<div class="combo-item">
+                    [!] ${c.permissions.map(p => p.replace('android.permission.','')).join(' + ')}
+                    <br><span style="color:#90CAF9">→ ${c.reason}</span>
+                </div>`;
+            });
+        }
+
+        html += `</div>`;
+
+        // VirusTotal card
+        if (vt && !vt.errors?.length) {
+            html += `
+            <div class="result-card">
+                <h3>🌐 VirusTotal Analysis (${vt.total_engines} engines)</h3>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="num red">${vt.malicious}</div>
+                        <div class="label">Malicious</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="num" style="color:#FFA726">${vt.suspicious}</div>
+                        <div class="label">Suspicious</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="num green">${vt.undetected}</div>
+                        <div class="label">Clean</div>
+                    </div>
+                </div>`;
+
+            if (vt.flagged_by && vt.flagged_by.length > 0) {
+                html += `<p style="color:#EF5350;font-weight:bold;margin:10px 0 8px">Detected by:</p>`;
+                vt.flagged_by.forEach(f => {
+                    html += `<div class="perm-item critical">
+                        <span class="perm-badge badge-critical">${f.category.toUpperCase()}</span>
+                        ${f.engine} → ${f.result}
+                    </div>`;
+                });
+            } else {
+                html += `<div class="safe-msg">✅ No engines detected threats!</div>`;
+            }
+            html += `</div>`;
+        }
+
+        const resultsDiv = document.getElementById('apk-results');
+        resultsDiv.innerHTML = html;
+        resultsDiv.style.display = 'block';
+    }
+
+    // SCAN LINK
+    async function scanLink() {
+        const message = document.getElementById('link-input').value.trim();
+        if (!message) { alert('Please enter a message or URL!'); return; }
+
+        document.getElementById('link-loading').style.display = 'block';
+        document.getElementById('link-results').style.display = 'none';
+
+        try {
+            const response = await fetch('/scan-link', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message })
+            });
+            const data = await response.json();
+
+            document.getElementById('link-loading').style.display = 'none';
+
+            if (data.error) {
+                showError('link-results', data.error);
+                return;
+            }
+
+            renderLinkResults(data.results);
+        } catch (err) {
+            document.getElementById('link-loading').style.display = 'none';
+            showError('link-results', 'Scan failed: ' + err.message);
+        }
+    }
+
+    // RENDER LINK RESULTS
+    function renderLinkResults(results) {
+        const overall = results.overall_risk;
+        let html = `
+        <div class="verdict ${riskClass(overall)}">
+            ${riskEmoji(overall)} VERDICT: ${overall} — ${results.urls_found} URL(s) found
+        </div>`;
+
+        if (results.urls_found === 0) {
+            html += `<div class="result-card">
+                <div class="safe-msg">✅ No URLs found in message — looks safe!</div>
+            </div>`;
+        } else {
+            results.results.forEach(r => {
+                html += `
+                <div class="result-card">
+                    <h3>🔗 ${r.url.substring(0, 50)}${r.url.length > 50 ? '...' : ''}</h3>
+                    <div class="verdict ${riskClass(r.risk_level)}" style="font-size:1em;padding:12px">
+                        ${riskEmoji(r.risk_level)} ${r.risk_level} — Score: ${r.risk_score}/100
+                    </div>`;
+
+                if (r.suspicious_reasons && r.suspicious_reasons.length > 0) {
+                    html += `<p style="color:#EF5350;font-weight:bold;margin:10px 0 6px">⚠️ Suspicious Indicators:</p>`;
+                    r.suspicious_reasons.forEach(reason => {
+                        html += `<div class="combo-item">[!] ${reason}</div>`;
+                    });
+                } else {
+                    html += `<div class="safe-msg">✅ No suspicious patterns detected</div>`;
+                }
+
+                const conn = r.connection_info || {};
+                if (!conn.https) {
+                    html += `<div class="combo-item" style="margin-top:8px">
+                        [!] No HTTPS — Connection is NOT secure
+                    </div>`;
+                }
+                if (conn.redirected) {
+                    html += `<div class="combo-item">
+                        [!] Redirects to: ${conn.final_url}
+                    </div>`;
+                }
+
+                html += `</div>`;
+            });
+        }
+
+        const resultsDiv = document.getElementById('link-results');
+        resultsDiv.innerHTML = html;
+        resultsDiv.style.display = 'block';
+    }
+
+    function showError(divId, msg) {
+        const div = document.getElementById(divId);
+        div.innerHTML = `<div class="result-card" style="border-left-color:#EF5350">
+            <p style="color:#EF5350">❌ Error: ${msg}</p>
+        </div>`;
+        div.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
